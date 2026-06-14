@@ -1,0 +1,13 @@
+<transition name="fade">
+  <div class="modal-overlay" v-show="show" @click.self="close">
+    <div class="modal-content" :style="{ maxWidth: width || '500px' }">
+      <div class="modal-header">
+        <h3>{{ title }}</h3>
+        <button class="close-btn" @click="close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <slot></slot>
+      </div>
+    </div>
+  </div>
+</transition>

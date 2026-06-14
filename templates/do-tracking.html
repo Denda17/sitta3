@@ -1,0 +1,189 @@
+<div class="do-tracker">
+  <!-- Header Halaman -->
+  <div class="page-header">
+    <div>
+      <h2>Tracking Delivery Order (DO)</h2>
+      <p>Lacak status pengiriman dan administrasi logistik bahan ajar.</p>
+    </div>
+    <button class="btn btn-primary" @click="$emit('change-tab', 'order')">
+      + Buat DO Baru
+    </button>
+  </div>
+
+  <!-- Kartu Pencarian -->
+  <div class="card" style="margin-bottom: 25px;">
+    <h3>Lacak Pengiriman</h3>
+    <p style="color: var(--gray-600); margin-bottom: 15px;">
+      Masukkan Nomor Delivery Order (DO) atau Nomor Induk Mahasiswa (NIM) untuk melihat status pengiriman paket.
+    </p>
+    <form @submit.prevent="searchDO" style="display: flex; gap: 10px;">
+      <input 
+        type="text" 
+        v-model="searchQuery" 
+        class="form-control" 
+        placeholder="Masukkan Nomor DO (Contoh: DO2025-001) atau NIM..." 
+        @keyup.esc="resetSearch"
+        required
+      >
+      <button type="submit" class="btn btn-primary" style="width: auto; white-space: nowrap;">Lacak Paket</button>
+      <button type="button" class="btn btn-secondary" style="width: auto;" @click="resetSearch" v-show="hasSearched">Reset</button>
+    </form>
+    <small style="color: var(--gray-600); display: block; margin-top: 8px;">
+      💡 Tips: Tekan <strong>Enter</strong> untuk mencari, dan tekan <strong>Esc</strong> untuk mereset pencarian.
+    </small>
+  </div>
+
+  <!-- Alert Kesalahan (DO / NIM Tidak Ditemukan) -->
+  <transition name="fade">
+    <div v-show="hasSearched && !searchResult" style="margin-bottom: 25px;">
+      <div style="background: rgba(231, 76, 60, 0.1); border-left: 4px solid var(--danger); padding: 1.5rem; border-radius: 8px;">
+        <h3 style="color: var(--danger); margin-bottom: 0.5rem;">Nomor DO atau NIM Tidak Ditemukan</h3>
+        <p style="margin: 0; color: var(--dark);">
+          Maaf, data pengiriman dengan Nomor DO atau NIM tersebut tidak ada dalam sistem kami. Silakan periksa kembali kata kunci pencarian Anda.
+        </p>
+      </div>
+    </div>
+  </transition>
+
+  <!-- Kartu Hasil Pencarian -->
+  <transition name="fade">
+    <div v-if="hasSearched && searchResult" style="margin-bottom: 25px;">
+      <div class="card" style="background: var(--gray-100); border-radius: var(--radius-md); padding: 2rem; border: 1px solid var(--gray-300);">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--gray-300); padding-bottom: 1.5rem; margin-bottom: 1.5rem;">
+          <div>
+            <span style="font-size: 0.85rem; color: var(--primary); font-weight: 700; text-transform: uppercase; tracking: 0.05em; display: block; margin-bottom: 4px;">{{ searchResultKey }}</span>
+            <h2 style="color: var(--dark); margin: 0 0 8px 0;">{{ searchResult.nama }} <span style="font-weight: normal; color: var(--gray-600)">({{ searchResult.nim }})</span></h2>
+            <p style="margin: 0;">
+              <span class="badge" :class="searchResult.status === 'Terkirim' ? 'badge-success' : 'badge-warning'">
+                {{ searchResult.status }}
+              </span>
+            </p>
+          </div>
+          <div style="text-align: right; min-width: 200px;">
+            <p style="margin: 0 0 4px 0;"><strong style="color: var(--gray-600);">Ekspedisi:</strong> {{ searchResult.ekspedisi }}</p>
+            <p style="margin: 0 0 4px 0;"><strong style="color: var(--gray-600);">Tanggal Kirim:</strong> {{ formatDateLong(searchResult.tanggalKirim) }}</p>
+            <p style="margin: 0 0 4px 0;"><strong style="color: var(--gray-600);">Kode Paket:</strong> <code>{{ searchResult.paket }}</code></p>
+            <p style="margin: 0;"><strong style="color: var(--gray-600);">Total Harga:</strong> <strong style="color: var(--primary-dark);">{{ formatHarga(searchResult.total) }}</strong></p>
+          </div>
+        </div>
+
+        <h3 style="margin-bottom: 15px;">Riwayat Perjalanan (Timeline)</h3>
+        <div class="timeline">
+          <div class="timeline-item" v-for="(hist, idx) in searchResult.perjalanan" :key="idx">
+            <div class="timeline-date">{{ hist.waktu }}</div>
+            <div class="timeline-content" style="font-weight: 500; color: var(--dark);">{{ hist.keterangan }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </transition>
+
+  <!-- Tabel Database Pengiriman Administratif -->
+  <div class="card" v-if="user && user.role === 'Administrator'">
+    <h3 style="margin-bottom: 10px;">Daftar Pengiriman DO (Akses Administrator)</h3>
+    <p style="color: var(--gray-600); margin-bottom: 20px; font-size: 0.9rem;">
+      Gunakan tabel di bawah ini untuk melihat detail lengkap, menambahkan log perjalanan baru, atau menghapus DO dari sistem database SITTA.
+    </p>
+    <div class="table-responsive">
+      <table>
+        <thead>
+          <tr>
+            <th>Nomor DO</th>
+            <th>Penerima</th>
+            <th>Paket</th>
+            <th>Ekspedisi</th>
+            <th>Status</th>
+            <th>Aksi Administrator</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(doItem, doNumber) in tracking" :key="doNumber">
+            <td>
+              <strong>{{ doNumber }}</strong><br>
+              <span style="font-size: 0.85em; color: var(--gray-600)">{{ formatDateLong(doItem.tanggalKirim) }}</span>
+            </td>
+            <td>
+              <strong>{{ doItem.nama }}</strong><br>
+              <span style="font-size: 0.85em; color: var(--gray-600)">NIM: {{ doItem.nim }}</span>
+            </td>
+            <td><code>{{ doItem.paket }}</code></td>
+            <td>{{ doItem.ekspedisi }}</td>
+            <td>
+              <span class="badge" :class="doItem.status === 'Terkirim' ? 'badge-success' : 'badge-warning'">
+                {{ doItem.status }}
+              </span>
+            </td>
+            <td>
+              <div style="display: flex; gap: 6px;">
+                <!-- Lihat Detail -->
+                <button class="btn btn-secondary btn-sm" @click="viewDetail(doNumber, doItem)" title="Lihat Riwayat Perjalanan" style="padding: 6px 10px;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                </button>
+                <!-- Tambah Log Progres -->
+                <button class="btn btn-primary btn-sm" @click="openAddProgress(doNumber, doItem)" title="Tambah Log Perjalanan" style="padding: 6px 10px; background: var(--secondary);">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>
+                </button>
+                <!-- Hapus DO -->
+                <button class="btn btn-danger btn-sm" @click="deleteDO(doNumber)" title="Hapus DO" style="padding: 6px 10px;">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Aplikasi Dapat Digunakan Kembali: Tampilan Detail -->
+  <app-modal :show="showDetailModal" :title="'Riwayat Perjalanan DO: ' + selectedDoNumber" @close="showDetailModal = false">
+    <div v-if="selectedDo" style="margin-top: 10px;">
+      <div class="grid-2" style="margin-bottom: 20px; border-bottom: 1px solid var(--gray-200); padding-bottom: 15px;">
+        <div>
+          <p style="margin-bottom: 4px;"><strong>Penerima:</strong> {{ selectedDo.nama }}</p>
+          <p style="margin-bottom: 4px;"><strong>NIM:</strong> {{ selectedDo.nim }}</p>
+          <p style="margin-bottom: 0;"><strong>Paket:</strong> {{ selectedDo.paket }}</p>
+        </div>
+        <div>
+          <p style="margin-bottom: 4px;"><strong>Ekspedisi:</strong> {{ selectedDo.ekspedisi }}</p>
+          <p style="margin-bottom: 4px;"><strong>Status:</strong> <span class="badge" :class="selectedDo.status === 'Terkirim' ? 'badge-success' : 'badge-warning'">{{ selectedDo.status }}</span></p>
+          <p style="margin-bottom: 0;"><strong>Total Harga:</strong> {{ formatHarga(selectedDo.total) }}</p>
+        </div>
+      </div>
+      <h4 style="margin-bottom: 12px;">Timeline Perjalanan</h4>
+      <div class="timeline" style="max-height: 300px; overflow-y: auto; padding-right: 10px;">
+        <div class="timeline-item" v-for="(hist, idx) in selectedDo.perjalanan" :key="idx">
+          <div class="timeline-date">{{ hist.waktu }}</div>
+          <div class="timeline-content">{{ hist.keterangan }}</div>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; margin-top: 25px;">
+        <button class="btn btn-secondary" @click="showDetailModal = false">Tutup</button>
+      </div>
+    </div>
+  </app-modal>
+
+  <!-- Modal Aplikasi Dapat Digunakan Kembali: Tambah Log Progres Pengiriman -->
+  <app-modal :show="showAddProgressModal" :title="'Tambah Progress Log: ' + targetDoNumber" @close="closeAddProgressModal">
+    <form @submit.prevent="submitProgressLog">
+      <div class="form-group" style="margin-top: 10px;">
+        <label>Tanggal & Waktu Log (Auto-fill Waktu Sekarang)</label>
+        <input type="text" class="form-control" :value="currentLiveTime" disabled>
+      </div>
+      <div class="form-group">
+        <label>Keterangan Progress Perjalanan</label>
+        <input type="text" class="form-control" v-model="progressForm.keterangan" required placeholder="Contoh: Paket sedang diserahkan ke kurir / Hub Jakarta Pusat" ref="progressInput">
+      </div>
+      <div class="form-group">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;">
+          <input type="checkbox" v-model="progressForm.markDelivered">
+          Tandai Paket Telah <strong>Terkirim (Selesai)</strong>
+        </label>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 30px;">
+        <button type="button" class="btn btn-secondary" @click="closeAddProgressModal">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan Log</button>
+      </div>
+    </form>
+  </app-modal>
+</div>

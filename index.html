@@ -2,207 +2,834 @@
 <html lang="id">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SITTA - Sistem Informasi Tracking dan Transaksi Bahan Ajar</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="css/style.css">
-    <!-- Vue.js 2 CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SITTA - Sistem Informasi Tracking dan Transaksi Bahan Ajar UT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+  
+  <!-- Gaya CSS Tooltip Kustom (Persyaratan Indikator 7 & 8) -->
+  <style>
+    .tooltip-container {
+      position: relative;
+      display: inline-block;
+      cursor: pointer;
+    }
+    .tooltip-container .tooltip-text {
+      visibility: hidden;
+      width: 220px;
+      background-color: #2b2d42;
+      color: #ffffff;
+      text-align: center;
+      border-radius: 8px;
+      padding: 8px 12px;
+      position: absolute;
+      z-index: 1000;
+      bottom: 125%; /* Posisi di atas badge */
+      left: 50%;
+      margin-left: -110px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      font-size: 0.8rem;
+      font-weight: normal;
+      line-height: 1.4;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .tooltip-container .tooltip-text::after {
+      content: "";
+      position: absolute;
+      top: 100%; /* Panah di bagian bawah tooltip */
+      left: 50%;
+      margin-left: -6px;
+      border-width: 6px;
+      border-style: solid;
+      border-color: #2b2d42 transparent transparent transparent;
+    }
+    .tooltip-container:hover .tooltip-text {
+      visibility: visible;
+      opacity: 1;
+    }
+    /* Gaya tampilan pemuatan (loading overlay) */
+    .loader-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #f4f7fe;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 99999;
+      font-family: inherit;
+    }
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid var(--gray-200);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
 </head>
 
 <body>
-    <div id="app">
-        <!-- Navbar -->
-        <nav class="navbar">
-            <div class="container">
-                <a href="index.html" class="logo">
-                    <img src="img/logo-ut.png" alt="Logo UT" style="height: 32px; object-fit: contain;"> SITTA
-                </a>
-                <div class="nav-links" style="align-items: center;">
-                    <template v-if="isLoggedIn">
-                        <a href="stok.html">Stok Bahan Ajar</a>
-                        <a href="tracking.html">Tracking DO</a>
-                        <div class="nav-user-badge">
-                            <span class="role-dot"></span>
-                            {{ user.nama }} ({{ user.role }})
-                        </div>
-                        <a @click="logout" class="btn-logout-nav">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
-                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                stroke-linejoin="round">
-                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                                <polyline points="16 17 21 12 16 7"></polyline>
-                                <line x1="21" y1="12" x2="9" y2="12"></line>
-                            </svg>
-                            Keluar
-                        </a>
-                    </template>
-                    <template v-else>
-                        <a href="login.html" class="btn btn-primary btn-sm" style="padding: 8px 16px;">
-                            Masuk Ke Sistem
-                        </a>
-                    </template>
-                </div>
-            </div>
-        </nav>
-
-        <div class="hero" style="min-height: calc(100vh - 70px);">
-            <div class="container hero-content">
-                <div class="hero-text">
-                    <!-- Dynamic Greeting Section when Logged In -->
-                    <template v-if="isLoggedIn">
-                        <div class="profile-greeting-card">
-                            <div class="greeting-time-box">
-                                <span class="greeting-icon">{{ greeting.icon }}</span>
-                                <h2 class="greeting-title">{{ greeting.text }}, <span>{{ user.nama }}</span>!</h2>
-                            </div>
-                            <p class="greeting-message-text">
-                                Selamat datang kembali di portal kerja SITTA. Anda masuk sebagai <strong>{{ user.role
-                                    }}</strong> untuk area kerja <strong>{{ user.lokasi }}</strong>. Silakan pilih aksi
-                                di bawah untuk memulai aktivitas manajemen Anda hari ini.
-                            </p>
-                            <div class="user-profile-meta">
-                                <div class="meta-field">
-                                    <span class="meta-label">Hak Akses</span>
-                                    <span class="meta-value">{{ user.role }}</span>
-                                </div>
-                                <div class="meta-field">
-                                    <span class="meta-label">Wilayah Kerja</span>
-                                    <span class="meta-value">{{ user.lokasi }}</span>
-                                </div>
-                            </div>
-                            <div class="action-buttons">
-                                <a href="stok.html" class="btn btn-primary">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                        stroke-linejoin="round">
-                                        <path
-                                            d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
-                                        </path>
-                                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                                        <line x1="12" y1="22.08" x2="12" y2="12"></line>
-                                    </svg>
-                                    Manajemen Stok
-                                </a>
-                                <a href="tracking.html" class="btn btn-secondary">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                        stroke-linejoin="round">
-                                        <rect x="1" y="3" width="15" height="13"></rect>
-                                        <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-                                        <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                                        <circle cx="18.5" cy="18.5" r="2.5"></circle>
-                                    </svg>
-                                    Tracking DO
-                                </a>
-                            </div>
-                        </div>
-                    </template>
-                    <!-- Welcome Screen when Not Logged In -->
-                    <template v-else>
-                        <h1>Selamat Datang di <span>SITTA</span></h1>
-                        <p>Sistem Informasi Tracking dan Transaksi Bahan Ajar Universitas Terbuka. Kelola stok dan lacak
-                            pengiriman buku dengan mudah dan efisien.</p>
-                        <div
-                            style="background: rgba(67, 97, 238, 0.05); border: 1px dashed var(--primary); padding: 20px; border-radius: var(--radius-md); margin-bottom: 30px;">
-                            <p style="font-size: 0.95rem; margin-bottom: 0; color: var(--dark);">
-                                <strong>🔒 Akses Terbatas:</strong> Silakan masuk ke dalam sistem terlebih dahulu
-                                menggunakan akun Universitas Terbuka Anda untuk mengakses data persediaan stok bahan
-                                ajar dan tracking DO.
-                            </p>
-                        </div>
-                        <div class="action-buttons">
-                            <a href="login.html" class="btn btn-primary">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
-                                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                                    stroke-linejoin="round">
-                                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
-                                    <polyline points="10 17 15 12 10 7"></polyline>
-                                    <line x1="15" y1="12" x2="3" y2="12"></line>
-                                </svg>
-                                Masuk ke Sistem
-                            </a>
-                        </div>
-                    </template>
-                </div>
-                <div class="hero-image">
-                    <div class="glass-card decorative-card">
-                        <div class="card-header">
-                            <h3>Ringkasan Sistem</h3>
-                        </div>
-                        <div class="card-body">
-                            <div class="stat-item">
-                                <div class="stat-icon bg-blue">📦</div>
-                                <div class="stat-info">
-                                    <h4>Stok Terpantau</h4>
-                                    <span>Real-time Update</span>
-                                </div>
-                            </div>
-                            <div class="stat-item">
-                                <div class="stat-icon bg-green">🚚</div>
-                                <div class="stat-info">
-                                    <h4>Pengiriman</h4>
-                                    <span>Lacak Status DO</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+  <div id="app">
+    
+    <!-- 1. Indikator Pemuatan Data Aplikasi -->
+    <div class="loader-overlay" v-if="isLoadingData">
+      <div class="spinner"></div>
+      <h3 style="color: var(--primary-dark)">Menginisialisasi Sistem SITTA...</h3>
+      <p style="color: var(--gray-600)">Memuat modul, data, dan file konfigurasi</p>
     </div>
 
-    <script>
-        new Vue({
-            el: '#app',
-            data: {
-                isLoggedIn: false,
-                user: null,
-                greeting: {
-                    text: 'Selamat Datang',
-                    icon: '👋'
-                }
-            },
-            mounted() {
-                this.checkAuth();
-                this.updateGreeting();
-                // Opsional: perbarui greeting secara berkala setiap menit jika tab tetap terbuka
-                setInterval(this.updateGreeting, 60000);
-            },
-            methods: {
-                checkAuth() {
-                    const userData = localStorage.getItem('sitta_user');
-                    if (userData) {
-                        this.isLoggedIn = true;
-                        this.user = JSON.parse(userData);
-                    } else {
-                        this.isLoggedIn = false;
-                        this.user = null;
-                    }
-                },
-                logout() {
-                    localStorage.removeItem('sitta_user');
-                    this.isLoggedIn = false;
-                    this.user = null;
-                    // Refresh halaman agar kembali ke mode belum login
-                    window.location.reload();
-                },
-                updateGreeting() {
-                    const hours = new Date().getHours();
-                    if (hours >= 4 && hours < 11) {
-                        this.greeting = { text: 'Selamat Pagi', icon: '🌅' };
-                    } else if (hours >= 11 && hours < 15) {
-                        this.greeting = { text: 'Selamat Siang', icon: '☀️' };
-                    } else if (hours >= 15 && hours < 18) {
-                        this.greeting = { text: 'Selamat Sore', icon: '🌇' };
-                    } else {
-                        this.greeting = { text: 'Selamat Malam', icon: '🌙' };
-                    }
-                }
-            }
-        });
-    </script>
+    <!-- 2. Bilah Navigasi Utama -->
+    <nav class="navbar">
+      <div class="container">
+        <!-- Logo berfungsi sebagai tombol reset tab ke beranda -->
+        <a href="#" @click.prevent="isLoggedIn ? tab = 'home' : null" class="logo">
+          <img src="assets/img/logo-ut.png" alt="Logo UT" style="height: 32px; object-fit: contain;"> SITTA
+        </a>
+        
+        <div class="nav-links" style="align-items: center;">
+          <template v-if="isLoggedIn">
+            <!-- Tautan Tab SPA (Indikator 1) -->
+            <a href="#" @click.prevent="tab = 'home'" :class="{ active: tab === 'home' }">Beranda</a>
+            <a href="#" @click.prevent="tab = 'stok'" :class="{ active: tab === 'stok' }">Stok Bahan Ajar</a>
+            <a href="#" @click.prevent="tab = 'tracking'" :class="{ active: tab === 'tracking' }">Tracking DO</a>
+            <a href="#" @click.prevent="tab = 'order'" :class="{ active: tab === 'order' }">Pemesanan</a>
+            
+            <div class="nav-user-badge">
+              <span class="role-dot"></span>
+              {{ user.nama }} ({{ user.role }})
+            </div>
+            
+            <a @click="logout" class="btn-logout-nav">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              Keluar
+            </a>
+          </template>
+          <template v-else>
+            <!-- Tampilkan ketika tamu sedang membaca halaman arahan -->
+            <span style="font-weight: 600; color: var(--gray-600); font-size: 0.9rem;">
+              Silakan masuk untuk akses portal kerja
+            </span>
+          </template>
+        </div>
+      </div>
+    </nav>
+
+    <!-- 3. Tampilan Konten Utama SPA -->
+    <main class="page-wrapper container" v-cloak>
+      
+      <!-- TAB: Beranda (Indikator 1, 2, 3) -->
+      <section v-show="tab === 'home' || !isLoggedIn" class="hero" style="min-height: calc(100vh - 70px); padding: 0; background: none;">
+        <div class="hero-content" style="width: 100%;">
+          
+          <!-- SISI KIRI: Teks, Konteks, dan Ucapan Selamat -->
+          <div class="hero-text">
+            <template v-if="isLoggedIn">
+              <!-- Kartu Ucapan Selamat Terpersonalisasi -->
+              <div class="profile-greeting-card">
+                <div class="greeting-time-box">
+                  <span class="greeting-icon">{{ greeting.icon }}</span>
+                  <h2 class="greeting-title">{{ greeting.text }}, <span>{{ user.nama }}</span>!</h2>
+                </div>
+                <p class="greeting-message-text">
+                  Selamat datang kembali di portal kerja SITTA. Anda masuk sebagai <strong>{{ user.role }}</strong> untuk area kerja <strong>{{ user.lokasi }}</strong>. Silakan pilih menu di atas atau klik aksi di bawah untuk mengelola sistem bahan ajar Universitas Terbuka.
+                </p>
+                <div class="user-profile-meta">
+                  <div class="meta-field">
+                    <span class="meta-label">Hak Akses Sistem</span>
+                    <span class="meta-value" style="color: var(--primary-dark)">{{ user.role }}</span>
+                  </div>
+                  <div class="meta-field">
+                    <span class="meta-label">Wilayah Kerja</span>
+                    <span class="meta-value">{{ user.lokasi }}</span>
+                  </div>
+                </div>
+                <div class="action-buttons">
+                  <button @click="tab = 'stok'" class="btn btn-primary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round">
+                      <path
+                        d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z">
+                      </path>
+                      <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+                      <line x1="12" y1="22.08" x2="12" y2="12"></line>
+                    </svg>
+                    Manajemen Stok
+                  </button>
+                  <button @click="tab = 'tracking'" class="btn btn-secondary">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
+                      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round">
+                      <rect x="1" y="3" width="15" height="13"></rect>
+                      <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                      <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                      <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                    </svg>
+                    Tracking DO
+                  </button>
+                </div>
+              </div>
+            </template>
+            <template v-else>
+              <!-- Judul Selamat Datang Standar untuk Tamu -->
+              <h1>Selamat Datang di <span>SITTA</span></h1>
+              <p>Sistem Informasi Tracking dan Transaksi Bahan Ajar Universitas Terbuka. Kelola stok persediaan buku dan lacak status logistik pengiriman DO mahasiswa dengan mudah, aman, dan efisien.</p>
+              
+              <div style="background: rgba(67, 97, 238, 0.05); border: 1px dashed var(--primary); padding: 20px; border-radius: var(--radius-md); margin-bottom: 30px;">
+                <p style="font-size: 0.95rem; margin-bottom: 0; color: var(--dark); line-height: 1.5;">
+                  <strong>🔒 Akses Terbatas Sistem:</strong> Harap masukkan alamat email dan kata sandi akun Universitas Terbuka Anda pada kartu masuk di sebelah kanan untuk mengakses database bahan ajar dan data pengiriman.
+                </p>
+              </div>
+            </template>
+          </div>
+
+          <!-- SISI KANAN: Ringkasan Sistem (Sudah Masuk) ATAU Kartu Login Premium (Belum Masuk) -->
+          <div class="hero-image">
+            <template v-if="isLoggedIn">
+              <!-- Kartu Ringkasan Cepat Administratif -->
+              <div class="glass-card decorative-card" style="background: rgba(255, 255, 255, 0.9);">
+                <div class="card-header" style="border-bottom: 1px solid var(--gray-200); padding-bottom: 15px; margin-bottom: 15px;">
+                  <h3 style="color: var(--primary-dark)">Ringkasan Sistem SITTA</h3>
+                </div>
+                <div class="card-body">
+                  <div class="stat-item" style="cursor: pointer;" @click="tab = 'stok'">
+                    <div class="stat-icon bg-blue">📦</div>
+                    <div class="stat-info">
+                      <h4 style="color: var(--dark)">Stok Bahan Ajar</h4>
+                      <span style="font-size: 0.85rem; color: var(--gray-600)">{{ state.stok.length }} Judul Buku Aktif</span>
+                    </div>
+                  </div>
+                  <div class="stat-item" style="cursor: pointer;" @click="tab = 'tracking'">
+                    <div class="stat-icon bg-green">🚚</div>
+                    <div class="stat-info">
+                      <h4>Pengiriman DO</h4>
+                      <span style="font-size: 0.85rem; color: var(--gray-600)">Lacak status dan perjalanan</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <template v-else>
+              <!-- Komponen Formulir Login Premium Terintegrasi di Dalam SPA -->
+              <div class="login-card" style="background: #ffffff; border: 1px solid var(--gray-300);">
+                <div class="login-header" style="margin-bottom: 20px;">
+                  <h3 style="font-size: 1.5rem; color: var(--primary-dark); font-weight: 700; margin-bottom: 6px;">Kartu Masuk Akun</h3>
+                  <p style="font-size: 0.85rem; color: var(--gray-600); margin: 0;">Masukkan kredensial UT Anda</p>
+                </div>
+
+                <form @submit.prevent="handleLogin">
+                  <div class="form-group" style="margin-bottom: 15px;">
+                    <label style="font-size: 0.85rem; margin-bottom: 6px;">Alamat Email Kerja</label>
+                    <input 
+                      type="email" 
+                      class="form-control" 
+                      placeholder="nama@ut.ac.id" 
+                      v-model="loginEmail" 
+                      required 
+                      autocomplete="email"
+                    >
+                    <small style="color: var(--gray-600); margin-top: 4px; display: block; font-size: 0.75rem;">
+                      Demo Admin: <code>admin@ut.ac.id</code> (pass: <code>admin123</code>)
+                    </small>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom: 25px;">
+                    <label style="font-size: 0.85rem; margin-bottom: 6px;">Kata Sandi</label>
+                    <div class="password-wrapper">
+                      <input 
+                        :type="showPassword ? 'text' : 'password'" 
+                        class="form-control" 
+                        placeholder="••••••••" 
+                        v-model="loginPassword" 
+                        required
+                        autocomplete="current-password"
+                      >
+                      <button 
+                        type="button" 
+                        class="password-toggle" 
+                        @click="showPassword = !showPassword"
+                        title="Tampilkan/Sembunyikan password"
+                        style="height: 100%; display: flex; align-items: center; border: none; background: none;"
+                      >
+                        <span v-if="showPassword">👁️</span>
+                        <span v-else>🔒</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn btn-primary" style="width: 100%; padding: 10px 20px;">
+                    Masuk ke Sistem
+                  </button>
+                </form>
+              </div>
+            </template>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- TAB: Stok Bahan Ajar (Indikator 1) -->
+      <section v-show="tab === 'stok' && isLoggedIn">
+        <ba-stock-table 
+          :items="state.stok" 
+          :user="user" 
+          :upbjj-list="state.upbjjList" 
+          :kategori-list="state.kategoriList" 
+          @show-toast="showToast"
+        ></ba-stock-table>
+      </section>
+
+      <!-- TAB: Pelacakan DO (Indikator 1) -->
+      <section v-show="tab === 'tracking' && isLoggedIn">
+        <do-tracking 
+          :tracking="state.tracking" 
+          :user="user" 
+          @show-toast="showToast"
+          @change-tab="changeTab"
+        ></do-tracking>
+      </section>
+
+      <!-- TAB: Pemesanan (Indikator 1) -->
+      <section v-show="tab === 'order' && isLoggedIn">
+        <order-form 
+          :paket="state.paket" 
+          :ekspedisi="state.pengirimanList" 
+          :tracking="state.tracking" 
+          @show-toast="showToast"
+          @change-tab="changeTab"
+          @created="handleNewDO"
+        ></order-form>
+      </section>
+
+    </main>
+
+    <!-- 4. Wadah Notifikasi Toast Bersama -->
+    <div class="toast-container" v-cloak>
+      <transition name="fade">
+        <div class="toast" :class="['toast-' + toast.type, { 'show': toast.show }]" v-show="toast.show">
+          <div class="toast-icon">
+            <span v-if="toast.type === 'success'">✅</span>
+            <span v-else-if="toast.type === 'error'">❌</span>
+            <span v-else-if="toast.type === 'warning'">⚠️</span>
+          </div>
+          <div class="toast-message">{{ toast.message }}</div>
+          <button class="toast-close" @click="toast.show = false">&times;</button>
+        </div>
+      </transition>
+    </div>
+
+  </div>
+
+  <!-- Definisi Templat Komponen (Persyaratan Indikator 8) -->
+  
+  <!-- Templat: status-badge -->
+  <template id="tpl-badge">
+    <!-- Templat inline dimuat secara dinamis atau cadangan -->
+    <span v-if="qty === 0" class="badge badge-danger">Kosong 🔴</span>
+    <span v-else-if="qty < safety" class="badge badge-warning">Menipis ⚠️</span>
+    <span v-else class="badge badge-success">Aman ✅</span>
+  </template>
+
+  <!-- Templat: app-modal -->
+  <template id="tpl-modal">
+    <transition name="fade">
+      <div class="modal-overlay" v-show="show" @click.self="close">
+        <div class="modal-content" :style="{ maxWidth: width || '500px' }">
+          <div class="modal-header" style="border-bottom: 1px solid var(--gray-200); padding-bottom: 10px; margin-bottom: 15px;">
+            <h3 style="color: var(--primary-dark); margin: 0;">{{ title }}</h3>
+            <button class="close-btn" @click="close" style="line-height: 1;">&times;</button>
+          </div>
+          <div class="modal-body">
+            <slot></slot>
+          </div>
+        </div>
+      </div>
+    </transition>
+  </template>
+
+  <!-- Templat: stock-table -->
+  <template id="tpl-stock">
+    <!-- Konten tersemat dari templates/stock-table.html -->
+    <div class="stock-manager">
+      <div class="page-header">
+        <div>
+          <h2 style="color: var(--primary-dark); font-weight: 700;">Manajemen Stok Bahan Ajar</h2>
+          <p style="color: var(--gray-600);">Kelola dan pantau persediaan buku di berbagai UT-Daerah.</p>
+        </div>
+        <button class="btn btn-primary" @click="openAddModal">
+          + Tambah Stok Baru
+        </button>
+      </div>
+
+      <div class="filters-bar" style="border: 1px solid var(--gray-200);">
+        <div class="filter-item">
+          <label>Filter UT-Daerah</label>
+          <select v-model="filter.upbjj" class="form-control">
+            <option value="">-- Semua UT-Daerah --</option>
+            <option v-for="daerah in upbjjList" :key="daerah" :value="daerah">{{ daerah }}</option>
+          </select>
+        </div>
+
+        <div class="filter-item" v-if="filter.upbjj">
+          <label>Filter Kategori</label>
+          <select v-model="filter.kategori" class="form-control">
+            <option value="">-- Semua Kategori --</option>
+            <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+          </select>
+        </div>
+
+        <div class="filter-item">
+          <label>Urutkan Berdasarkan</label>
+          <select v-model="filter.sortBy" class="form-control">
+            <option value="judul">Judul (A-Z)</option>
+            <option value="stok">Jumlah Stok</option>
+            <option value="harga">Harga</option>
+          </select>
+        </div>
+
+        <div class="filter-item">
+          <label style="display: flex; align-items: center; gap: 8px; margin-top: 30px; cursor: pointer; user-select: none;">
+            <input type="checkbox" v-model="filter.warningOnly">
+            Tampilkan Stok Menipis/Kosong
+          </label>
+        </div>
+
+        <div class="filter-item" style="flex: 0; min-width: auto;">
+          <button class="btn btn-secondary" style="margin-top: 25px;" @click="resetFilter">Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Kode & Judul</th>
+                <th>Kategori</th>
+                <th>UT-Daerah</th>
+                <th>Lokasi Rak</th>
+                <th>Harga</th>
+                <th>Qty / Safety</th>
+                <th>Status (Hover Catatan)</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="filteredAndSortedStok.length === 0">
+                <td colspan="8" style="text-align: center; padding: 40px; color: var(--gray-600);">
+                  Tidak ada data stok ditemukan.
+                </td>
+              </tr>
+              <tr v-for="(item, index) in filteredAndSortedStok" :key="item.kode + index">
+                <td>
+                  <strong>{{ item.kode }}</strong><br>
+                  <span style="font-size: 0.9em; color: var(--gray-600)">{{ item.judul }}</span>
+                </td>
+                <td>{{ item.kategori }}</td>
+                <td>{{ item.upbjj }}</td>
+                <td><code style="background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-weight: 600;">{{ item.lokasiRak }}</code></td>
+                <td>{{ formatHarga(item.harga) }}</td>
+                <td>{{ formatQty(item.qty) }} / {{ formatQty(item.safety) }}</td>
+                <td>
+                  <div class="tooltip-container">
+                    <status-badge :qty="item.qty" :safety="item.safety"></status-badge>
+                    <div class="tooltip-text" v-html="item.catatanHTML || '<em>Tidak ada catatan</em>'"></div>
+                  </div>
+                </td>
+                <td>
+                  <div style="display: flex; gap: 6px;">
+                    <button class="btn btn-secondary btn-sm" @click="editItem(item)" title="Edit Stok" style="padding: 6px 10px; display: inline-flex; align-items: center; justify-content: center;">
+                      ✏️
+                    </button>
+                    <button class="btn btn-danger btn-sm" @click="deleteItem(item)" v-if="user && user.role === 'Administrator'" title="Hapus Stok" style="padding: 6px 10px; display: inline-flex; align-items: center; justify-content: center;">
+                      🗑️
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <app-modal :show="showFormModal" :title="isEditMode ? 'Edit Stok Bahan Ajar' : 'Tambah Stok Bahan Ajar'" @close="closeModal">
+        <form @submit.prevent="saveData">
+          <div class="form-group">
+            <label>Kode Mata Kuliah</label>
+            <input type="text" class="form-control" v-model="formData.kode" required :disabled="isEditMode" placeholder="Contoh: EKMA4116" ref="kodeInput" @keyup.enter="saveData">
+          </div>
+          <div class="form-group">
+            <label>Judul Mata Kuliah</label>
+            <input type="text" class="form-control" v-model="formData.judul" required placeholder="Contoh: Pengantar Manajemen" @keyup.enter="saveData">
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Kategori</label>
+              <select v-model="formData.kategori" class="form-control" required @keyup.enter="saveData">
+                <option value="">-- Pilih Kategori --</option>
+                <option v-for="kat in kategoriList" :key="kat" :value="kat">{{ kat }}</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>UT-Daerah (UPBJJ)</label>
+              <select v-model="formData.upbjj" class="form-control" required @keyup.enter="saveData">
+                <option value="">-- Pilih UPBJJ --</option>
+                <option v-for="daerah in upbjjList" :key="daerah" :value="daerah">{{ daerah }}</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Lokasi Rak</label>
+              <input type="text" class="form-control" v-model="formData.lokasiRak" required placeholder="Contoh: R1-A3" @keyup.enter="saveData">
+            </div>
+            <div class="form-group">
+              <label>Harga (Rp)</label>
+              <input type="number" class="form-control" v-model.number="formData.harga" required min="0" @keyup.enter="saveData">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Jumlah Stok (Qty)</label>
+              <input type="number" class="form-control" v-model.number="formData.qty" required min="0" @keyup.enter="saveData">
+            </div>
+            <div class="form-group">
+              <label>Safety Stok</label>
+              <input type="number" class="form-control" v-model.number="formData.safety" required min="0" @keyup.enter="saveData">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Catatan (Mendukung HTML)</label>
+            <input type="text" class="form-control" v-model="formData.catatanHTML" placeholder="Contoh: <em>Edisi Baru, cetak ulang</em>" @keyup.enter="saveData">
+          </div>
+          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 35px;">
+            <button type="button" class="btn btn-secondary" @click="closeModal">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Data</button>
+          </div>
+        </form>
+      </app-modal>
+    </div>
+  </template>
+
+  <!-- Templat: do-tracking -->
+  <template id="tpl-tracking">
+    <!-- Konten tersemat dari templates/do-tracking.html -->
+    <div class="do-tracker">
+      <div class="page-header">
+        <div>
+          <h2 style="color: var(--primary-dark); font-weight: 700;">Tracking Delivery Order (DO)</h2>
+          <p style="color: var(--gray-600);">Lacak status pengiriman dan administrasi logistik bahan ajar.</p>
+        </div>
+        <button class="btn btn-primary" @click="$emit('change-tab', 'order')">
+          + Buat DO Baru
+        </button>
+      </div>
+
+      <div class="card" style="margin-bottom: 25px; border: 1px solid var(--gray-200);">
+        <h3>Lacak Pengiriman</h3>
+        <p style="color: var(--gray-600); margin-bottom: 15px;">
+          Masukkan Nomor Delivery Order (DO) atau Nomor Induk Mahasiswa (NIM) untuk melihat status pengiriman paket.
+        </p>
+        <form @submit.prevent="searchDO" style="display: flex; gap: 10px;">
+          <input 
+            type="text" 
+            v-model="searchQuery" 
+            class="form-control" 
+            placeholder="Masukkan Nomor DO (Contoh: DO2025-001) atau NIM..." 
+            @keyup.esc="resetSearch"
+            required
+          >
+          <button type="submit" class="btn btn-primary" style="width: auto; white-space: nowrap;">Lacak Paket</button>
+          <button type="button" class="btn btn-secondary" style="width: auto;" @click="resetSearch" v-show="hasSearched">Reset</button>
+        </form>
+        <small style="color: var(--gray-600); display: block; margin-top: 8px;">
+          💡 Tips: Tekan <strong>Enter</strong> untuk mencari, dan tekan <strong>Esc</strong> untuk mereset pencarian.
+        </small>
+      </div>
+
+      <transition name="fade">
+        <div v-show="hasSearched && !searchResult" style="margin-bottom: 25px;">
+          <div style="background: rgba(231, 76, 60, 0.1); border-left: 4px solid var(--danger); padding: 1.5rem; border-radius: 8px;">
+            <h3 style="color: var(--danger); margin-bottom: 0.5rem;">Nomor DO atau NIM Tidak Ditemukan</h3>
+            <p style="margin: 0; color: var(--dark);">
+              Maaf, data pengiriman dengan Nomor DO atau NIM tersebut tidak ada dalam sistem kami. Silakan periksa kembali kata kunci pencarian Anda.
+            </p>
+          </div>
+        </div>
+      </transition>
+
+      <transition name="fade">
+        <div v-if="hasSearched && searchResult" style="margin-bottom: 25px;">
+          <div class="card" style="background: var(--gray-100); border-radius: var(--radius-md); padding: 2rem; border: 1px solid var(--gray-300);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--gray-300); padding-bottom: 1.5rem; margin-bottom: 1.5rem;">
+              <div>
+                <span style="font-size: 0.85rem; color: var(--primary); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 4px;">{{ searchResultKey }}</span>
+                <h2 style="color: var(--dark); margin: 0 0 8px 0;">{{ searchResult.nama }} <span style="font-weight: normal; color: var(--gray-600)">({{ searchResult.nim }})</span></h2>
+                <p style="margin: 0;">
+                  <span class="badge" :class="searchResult.status === 'Terkirim' ? 'badge-success' : 'badge-warning'">
+                    {{ searchResult.status }}
+                  </span>
+                </p>
+              </div>
+              <div style="text-align: right; min-width: 200px;">
+                <p style="margin: 0 0 4px 0;"><strong style="color: var(--gray-600);">Ekspedisi:</strong> {{ searchResult.ekspedisi }}</p>
+                <p style="margin: 0 0 4px 0;"><strong style="color: var(--gray-600);">Tanggal Kirim:</strong> {{ formatDateLong(searchResult.tanggalKirim) }}</p>
+                <p style="margin: 0 0 4px 0;"><strong style="color: var(--gray-600);">Kode Paket:</strong> <code>{{ searchResult.paket }}</code></p>
+                <p style="margin: 0;"><strong style="color: var(--gray-600);">Total Harga:</strong> <strong style="color: var(--primary-dark);">{{ formatHarga(searchResult.total) }}</strong></p>
+              </div>
+            </div>
+
+            <h3 style="margin-bottom: 15px;">Riwayat Perjalanan (Timeline)</h3>
+            <div class="timeline">
+              <div class="timeline-item" v-for="(hist, idx) in searchResult.perjalanan" :key="idx">
+                <div class="timeline-date">{{ hist.waktu }}</div>
+                <div class="timeline-content" style="font-weight: 500; color: var(--dark);">{{ hist.keterangan }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </transition>
+
+      <div class="card" v-if="user && user.role === 'Administrator'">
+        <h3 style="margin-bottom: 10px; color: var(--primary-dark);">Daftar Pengiriman DO (Akses Administrator)</h3>
+        <p style="color: var(--gray-600); margin-bottom: 20px; font-size: 0.9rem;">
+          Gunakan tabel di bawah ini untuk melihat detail lengkap, menambahkan log perjalanan baru, atau menghapus DO dari sistem database SITTA.
+        </p>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Nomor DO</th>
+                <th>Penerima</th>
+                <th>Paket</th>
+                <th>Ekspedisi</th>
+                <th>Status</th>
+                <th>Aksi Administrator</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(doItem, doNumber) in tracking" :key="doNumber">
+                <td>
+                  <strong>{{ doNumber }}</strong><br>
+                  <span style="font-size: 0.85em; color: var(--gray-600)">{{ formatDateLong(doItem.tanggalKirim) }}</span>
+                </td>
+                <td>
+                  <strong>{{ doItem.nama }}</strong><br>
+                  <span style="font-size: 0.85em; color: var(--gray-600)">NIM: {{ doItem.nim }}</span>
+                </td>
+                <td><code>{{ doItem.paket }}</code></td>
+                <td>{{ doItem.ekspedisi }}</td>
+                <td>
+                  <span class="badge" :class="doItem.status === 'Terkirim' ? 'badge-success' : 'badge-warning'">
+                    {{ doItem.status }}
+                  </span>
+                </td>
+                <td>
+                  <div style="display: flex; gap: 6px;">
+                    <button class="btn btn-secondary btn-sm" @click="viewDetail(doNumber, doItem)" title="Lihat Riwayat Perjalanan" style="padding: 6px 10px; display: inline-flex; align-items: center; justify-content: center;">
+                      👁️
+                    </button>
+                    <button class="btn btn-primary btn-sm" @click="openAddProgress(doNumber, doItem)" title="Tambah Log Perjalanan" style="padding: 6px 10px; background: var(--secondary); display: inline-flex; align-items: center; justify-content: center;">
+                      ➕
+                    </button>
+                    <button class="btn btn-danger btn-sm" @click="deleteDO(doNumber)" title="Hapus DO" style="padding: 6px 10px; display: inline-flex; align-items: center; justify-content: center;">
+                      🗑️
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <app-modal :show="showDetailModal" :title="'Riwayat Perjalanan DO: ' + selectedDoNumber" @close="showDetailModal = false">
+        <div v-if="selectedDo" style="margin-top: 10px;">
+          <div class="grid-2" style="margin-bottom: 20px; border-bottom: 1px solid var(--gray-200); padding-bottom: 15px;">
+            <div>
+              <p style="margin-bottom: 4px;"><strong>Penerima:</strong> {{ selectedDo.nama }}</p>
+              <p style="margin-bottom: 4px;"><strong>NIM:</strong> {{ selectedDo.nim }}</p>
+              <p style="margin-bottom: 0;"><strong>Paket:</strong> {{ selectedDo.paket }}</p>
+            </div>
+            <div>
+              <p style="margin-bottom: 4px;"><strong>Ekspedisi:</strong> {{ selectedDo.ekspedisi }}</p>
+              <p style="margin-bottom: 4px;"><strong>Status:</strong> <span class="badge" :class="selectedDo.status === 'Terkirim' ? 'badge-success' : 'badge-warning'">{{ selectedDo.status }}</span></p>
+              <p style="margin-bottom: 0;"><strong>Total Harga:</strong> {{ formatHarga(selectedDo.total) }}</p>
+            </div>
+          </div>
+          <h4 style="margin-bottom: 12px;">Timeline Perjalanan</h4>
+          <div class="timeline" style="max-height: 250px; overflow-y: auto; padding-right: 10px;">
+            <div class="timeline-item" v-for="(hist, idx) in selectedDo.perjalanan" :key="idx">
+              <div class="timeline-date">{{ hist.waktu }}</div>
+              <div class="timeline-content">{{ hist.keterangan }}</div>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 25px;">
+            <button class="btn btn-secondary" @click="showDetailModal = false">Tutup</button>
+          </div>
+        </div>
+      </app-modal>
+
+      <app-modal :show="showAddProgressModal" :title="'Tambah Progress Log: ' + targetDoNumber" @close="closeAddProgressModal">
+        <form @submit.prevent="submitProgressLog">
+          <div class="form-group" style="margin-top: 10px;">
+            <label>Tanggal & Waktu Log (Auto Waktu Sekarang)</label>
+            <input type="text" class="form-control" :value="currentLiveTime" disabled style="background: var(--gray-100)">
+          </div>
+          <div class="form-group">
+            <label>Keterangan Progress Perjalanan</label>
+            <input type="text" class="form-control" v-model="progressForm.keterangan" required placeholder="Contoh: Paket sedang diserahkan ke kurir / Hub Jakarta Pusat" ref="progressInput">
+          </div>
+          <div class="form-group">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none;">
+              <input type="checkbox" v-model="progressForm.markDelivered">
+              Tandai Paket Telah <strong>Terkirim (Selesai)</strong>
+            </label>
+          </div>
+          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 35px;">
+            <button type="button" class="btn btn-secondary" @click="closeAddProgressModal">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan Log</button>
+          </div>
+        </form>
+      </app-modal>
+    </div>
+  </template>
+
+  <!-- Templat: order-form -->
+  <template id="tpl-order">
+    <!-- Konten tersemat dari templates/order-form.html -->
+    <div class="order-form-container">
+      <div class="page-header">
+        <div>
+          <h2 style="color: var(--primary-dark); font-weight: 700;">Buat Delivery Order Baru</h2>
+          <p style="color: var(--gray-600);">Daftarkan pengiriman paket bahan ajar mahasiswa Universitas Terbuka.</p>
+        </div>
+        <button class="btn btn-secondary" @click="$emit('change-tab', 'tracking')">
+          &larr; Kembali ke Tracking
+        </button>
+      </div>
+
+      <div class="card" style="border: 1px solid var(--gray-200);">
+        <form @submit.prevent="submitDO">
+          <div class="form-group">
+            <label>Nomor Delivery Order (DO) - Terbuat Otomatis</label>
+            <input type="text" class="form-control" :value="generatedDoNumber" disabled style="background: var(--gray-100); font-weight: 700; color: var(--primary);">
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Nomor Induk Mahasiswa (NIM)</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                v-model="formData.nim" 
+                placeholder="Masukkan NIM (Ketik 123456789 untuk demo auto-fill)" 
+                required
+                ref="nimInput"
+              >
+              <small style="color: var(--gray-600); display: block; margin-top: 4px; font-size: 0.75rem;">
+                Demo: Coba masukkan <code>123456789</code> untuk melihat auto-fill dan respons watcher.
+              </small>
+            </div>
+            <div class="form-group">
+              <label>Nama Lengkap Penerima</label>
+              <input 
+                type="text" 
+                class="form-control" 
+                v-model="formData.nama" 
+                placeholder="Nama Mahasiswa..." 
+                required
+              >
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Penyedia Ekspedisi</label>
+              <select v-model="formData.ekspedisi" class="form-control" required>
+                <option value="">-- Pilih Ekspedisi --</option>
+                <option v-for="eks in ekspedisi" :key="eks.kode" :value="eks.nama">
+                  {{ eks.nama }}
+                </option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Tanggal Rencana Kirim</label>
+              <input 
+                type="date" 
+                class="form-control" 
+                v-model="formData.tanggalKirim" 
+                required
+              >
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Pilih Paket Bahan Ajar</label>
+            <select v-model="formData.paketKode" class="form-control" required>
+              <option value="">-- Pilih Paket Bahan Ajar --</option>
+              <option v-for="pkt in paket" :key="pkt.kode" :value="pkt.kode">
+                {{ pkt.kode }} - {{ pkt.nama }}
+              </option>
+            </select>
+          </div>
+
+          <transition name="fade">
+            <div class="card" v-if="selectedPaketDetail" style="background: var(--gray-100); border-radius: var(--radius-sm); border: 1px solid var(--gray-200); padding: 20px; margin-bottom: 25px;">
+              <h4 style="color: var(--primary-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+                📦 Detail Rincian: {{ selectedPaketDetail.nama }}
+              </h4>
+              <p style="margin-bottom: 8px; font-weight: 600; color: var(--dark);">Daftar Buku Bahan Ajar dalam Paket:</p>
+              <ul style="margin-left: 20px; margin-bottom: 15px; color: var(--gray-600); line-height: 1.6; font-size: 0.9rem;">
+                <li v-for="isi in selectedPaketDetail.isi" :key="isi">
+                  {{ isi }}
+                </li>
+              </ul>
+              <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--gray-300); padding-top: 12px;">
+                <span style="font-weight: 600; color: var(--dark);">Total Harga Paket:</span>
+                <span style="font-size: 1.25rem; font-weight: 700; color: var(--primary);">{{ formatHarga(selectedPaketDetail.harga) }}</span>
+              </div>
+            </div>
+          </transition>
+
+          <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 30px;">
+            <button type="button" class="btn btn-secondary" @click="$emit('change-tab', 'tracking')">Batal</button>
+            <button type="submit" class="btn btn-primary">Simpan dan Buat DO</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </template>
+
+  <!-- Impor Skrip Logika Aplikasi -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+  <script src="js/services/api.js"></script>
+  <script src="js/components/status-badge.js"></script>
+  <script src="js/components/app-modal.js"></script>
+  <script src="js/components/stock-table.js"></script>
+  <script src="js/components/do-tracking.js"></script>
+  <script src="js/components/order-form.js"></script>
+  <script src="js/app.js"></script>
+
+
 </body>
 
 </html>

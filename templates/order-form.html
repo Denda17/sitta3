@@ -1,0 +1,103 @@
+<div class="order-form-container">
+  <!-- Header Halaman -->
+  <div class="page-header">
+    <div>
+      <h2>Buat Delivery Order Baru</h2>
+      <p>Daftarkan pengiriman paket bahan ajar mahasiswa Universitas Terbuka.</p>
+    </div>
+    <button class="btn btn-secondary" @click="$emit('change-tab', 'tracking')">
+      &larr; Kembali ke Tracking
+    </button>
+  </div>
+
+  <div class="card">
+    <form @submit.prevent="submitDO">
+      <div class="form-group">
+        <label>Nomor Delivery Order (DO) - Terbuat Otomatis</label>
+        <input type="text" class="form-control" :value="generatedDoNumber" disabled style="background: var(--gray-100); font-weight: 700; color: var(--primary);">
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Nomor Induk Mahasiswa (NIM)</label>
+          <input 
+            type="text" 
+            class="form-control" 
+            v-model="formData.nim" 
+            placeholder="Masukkan NIM (Ketik 123456789 untuk demo auto-fill)" 
+            required
+            ref="nimInput"
+          >
+          <small style="color: var(--gray-600); display: block; margin-top: 4px;">
+            Demo: Coba masukkan <code>123456789</code> untuk melihat auto-fill dan respons watcher.
+          </small>
+        </div>
+        <div class="form-group">
+          <label>Nama Lengkap Penerima</label>
+          <input 
+            type="text" 
+            class="form-control" 
+            v-model="formData.nama" 
+            placeholder="Nama Mahasiswa..." 
+            required
+          >
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label>Penyedia Ekspedisi</label>
+          <select v-model="formData.ekspedisi" class="form-control" required>
+            <option value="">-- Pilih Ekspedisi --</option>
+            <option v-for="eks in ekspedisi" :key="eks.kode" :value="eks.nama">
+              {{ eks.nama }}
+            </option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Tanggal Rencana Kirim</label>
+          <input 
+            type="date" 
+            class="form-control" 
+            v-model="formData.tanggalKirim" 
+            required
+          >
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Pilih Paket Bahan Ajar</label>
+        <select v-model="formData.paketKode" class="form-control" required>
+          <option value="">-- Pilih Paket Bahan Ajar --</option>
+          <option v-for="pkt in paket" :key="pkt.kode" :value="pkt.kode">
+            {{ pkt.kode }} - {{ pkt.nama }}
+          </option>
+        </select>
+      </div>
+
+      <!-- Detail Paket: Muncul secara interaktif jika paket dipilih -->
+      <transition name="fade">
+        <div class="card" v-if="selectedPaketDetail" style="background: var(--gray-100); border-radius: var(--radius-sm); border: 1px solid var(--gray-300); padding: 20px; margin-bottom: 25px;">
+          <h4 style="color: var(--primary-dark); margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+            📦 Detail Rincian: {{ selectedPaketDetail.nama }}
+          </h4>
+          <p style="margin-bottom: 8px; font-weight: 600; color: var(--dark);">Daftar Buku Bahan Ajar dalam Paket:</p>
+          <ul style="margin-left: 20px; margin-bottom: 15px; color: var(--gray-600); line-height: 1.6;">
+            <li v-for="isi in selectedPaketDetail.isi" :key="isi">
+              {{ isi }}
+            </li>
+          </ul>
+          <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--gray-300); padding-top: 12px;">
+            <span style="font-weight: 600; color: var(--dark);">Total Harga Paket:</span>
+            <span style="font-size: 1.25rem; font-weight: 700; color: var(--primary);">{{ formatHarga(selectedPaketDetail.harga) }}</span>
+          </div>
+        </div>
+      </transition>
+
+      <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px;">
+        <button type="button" class="btn btn-secondary" @click="$emit('change-tab', 'tracking')">Batal</button>
+        <button type="submit" class="btn btn-primary">Simpan dan Buat DO</button>
+      </div>
+    </form>
+  </div>
+</div>
